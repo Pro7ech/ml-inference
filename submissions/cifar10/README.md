@@ -151,6 +151,16 @@ The table gives the largest modulus at which every attack of these estimators co
 
 The harness cannot run them for `--dataset cifar10` yet ([issue 27](https://github.com/fhe-benchmarking/ml-inference/issues/27)), so no results file is committed. The stage binaries take any size: the medium accuracy above comes from running them by hand on the GPU, on the images `harness/generate_input.py 2 --dataset cifar10` exports.
 
+## Changes outside this directory
+
+| Path | Change from the upstream repository |
+| --- | --- |
+| `scripts/build_task.sh` | builds this crate with cargo, for the backend `POULPY_BACKEND` names |
+| `scripts/get_openfhe.sh` | fetches nothing: the submission does not use OpenFHE |
+| `submissions/mnist`, reference measurements | removed: the scripts above no longer build them |
+| `measurements/cifar10/<backend>/single` | the three runs of each entry, moved from `measurements/single`, where the harness writes |
+| `harness/`, `README.md`, `measurements/README.md` | unchanged |
+
 ## Hardware and software
 
 | | |
