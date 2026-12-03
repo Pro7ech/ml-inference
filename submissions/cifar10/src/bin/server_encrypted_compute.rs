@@ -1,7 +1,7 @@
 //! Asks the server for the inferences of the instance, `server_encrypted_compute <size>`.
 //!
-//! The server is the process `server_preprocess_model` started: it holds the evaluation keys, the model and the
-//! recorded circuit on the GPU. This stage connects to it and returns when it has read the encrypted images, run the
+//! The server is the process `server_preprocess_model` started: it holds the evaluation keys and the model, on the
+//! backend it is compiled for. This stage connects to it and returns when it has read the encrypted images, run the
 //! network on each and written the encrypted logits, so the time of this stage is the time of the inferences.
 
 use std::{io::Read, os::unix::net::UnixStream};

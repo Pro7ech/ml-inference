@@ -1,10 +1,12 @@
-//! Prints the parameters of the network and validates them at 128 bits of security, `parameters`.
+//! Prints the backend the server is compiled for and the parameters of the network, and validates them at 128 bits of
+//! security, `parameters`. The parameters are the same on every backend.
 //!
 //! The validation lists every object encrypted under a secret, the ciphertext at its widest and each evaluation key,
 //! and checks its modulus against the largest the rlwe-params table allows that secret at the degree of the ring.
 //! Building [`Params`] already runs it: a parameter set below 128 bits does not build.
 
 use anyhow::Result;
+use poulpy_cifar10::BACKEND;
 use poulpy_core::security::ValidateSecurity;
 use poulpy_resnet20::Params;
 
@@ -22,6 +24,7 @@ fn main() -> Result<()> {
     };
     let (dense, sparse) = (widest(secrets.dense), widest(secrets.sparse));
 
+    println!("server backend          {BACKEND}");
     println!("ring degree             2^{}", preset.n().ilog2());
     println!("radix                   2^{}", preset.base2k());
     println!("scale                   2^{}", preset.log_delta());

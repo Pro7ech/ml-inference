@@ -3,14 +3,21 @@ name = "poulpy-cifar10"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "Encrypted ResNet-20 inference on CIFAR-10 with Poulpy, on the GPU: the stages of the FHE benchmarking suite"
+description = "Encrypted ResNet-20 inference on CIFAR-10 with Poulpy, on a CPU or a GPU: the stages of the FHE benchmarking suite"
 publish = false
 
+[features]
+# The backend of the server, picked at compile time. Without a feature it is the portable CPU backend.
+# The GPU, on CUDA.
+enable-cuda = ["poulpy-resnet20/enable-cuda"]
+# AVX-512 IFMA on the Rayon pool. Needs the target features `scripts/build_task.sh` sets.
+enable-ifma = ["poulpy-resnet20/enable-ifma"]
+
 [dependencies]
-poulpy-resnet20 = {git = "https://github.com/poulpy-fhe/poulpy", rev = "a2588b93023d9b60e2884b070e971fb590f56084", features = ["enable-cuda"]}
-poulpy-ckks = {git = "https://github.com/poulpy-fhe/poulpy", rev = "a2588b93023d9b60e2884b070e971fb590f56084"}
-poulpy-hal = {git = "https://github.com/poulpy-fhe/poulpy", rev = "a2588b93023d9b60e2884b070e971fb590f56084"}
-poulpy-core = {git = "https://github.com/poulpy-fhe/poulpy", rev = "a2588b93023d9b60e2884b070e971fb590f56084"}
+poulpy-resnet20 = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
+poulpy-ckks = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
+poulpy-hal = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
+poulpy-core = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
 anyhow = "1.0.104"
 rand = "0.10.3"
 serde_json = {version = "1.0.151", features = ["preserve_order"]}

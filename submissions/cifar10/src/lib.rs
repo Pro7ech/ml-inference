@@ -3,8 +3,11 @@
 //!
 //! The harness runs every stage from the root of the repository with the instance size as its argument, and each stage
 //! is its own process: the files below are all that passes from one to the next, but for the server.
-//! `server_preprocess_model` starts it as a process that outlives its stage, since what it sets up lives on the GPU,
-//! and `server_encrypted_compute` asks it for the inferences over the socket `server.sock`.
+//! `server_preprocess_model` starts it as a process that outlives its stage, since what it sets up lives in its memory
+//! or on the GPU, and `server_encrypted_compute` asks it for the inferences over the socket `server.sock`.
+//!
+//! The server runs on the backend the crate is compiled for, [`BACKEND`]. The client stages run on the portable CPU
+//! backend whatever the server's: keys and ciphertexts are the same bytes for every backend.
 //!
 //! | file, under `io/<instance>/`          | written by                    | holds                                         |
 //! |---------------------------------------|-------------------------------|-----------------------------------------------|
@@ -35,6 +38,15 @@ use poulpy_resnet20::{Client, Host, Params};
 pub const IMAGE_LEN: usize = 3 * 32 * 32;
 /// Classes of CIFAR-10, and logits of an inference.
 pub const CLASSES: usize = 10;
+
+/// The backend the server is compiled for: a feature of the crate picks it.
+pub const BACKEND: &str = if cfg!(feature = "enable-cuda") {
+    "GPU, CUDA (poulpy-gpu-portable)"
+} else if cfg!(feature = "enable-ifma") {
+    "CPU, AVX-512 IFMA with Rayon (poulpy-cpu-avx512)"
+} else {
+    "CPU, portable (poulpy-cpu-portable)"
+};
 
 /// The mean and the standard deviation of each channel, which the network was trained on.
 const MEAN: [f64; 3] = [0.4914, 0.4822, 0.4465];

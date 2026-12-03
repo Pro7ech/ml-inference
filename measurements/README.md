@@ -9,4 +9,11 @@ Before submitting your implementation, run the `run_submission.py` script with a
 
 ## Results for the Poulpy submission
 
-`single` holds the three runs of `python3 harness/run_submission.py 0 --dataset cifar10 --num_runs 3` on one NVIDIA RTX 5090. The hardware and what each timer covers are in [`submissions/cifar10/README.md`](../submissions/cifar10/README.md).
+The submission has two entries, one per backend of the server, and the harness writes every run to `single`. Each run was moved from there to `<dataset>/<backend>/single`:
+
+| Entry | Directory | Command |
+| --- | --- | --- |
+| GPU, one NVIDIA RTX 5090 | `cifar10/cuda/single` | `POULPY_BACKEND=cuda python3 harness/run_submission.py 0 --dataset cifar10 --num_runs 3` |
+| CPU, six cores of an AMD Threadripper PRO 7965WX | `cifar10/avx512-ifma/single` | `POULPY_BACKEND=avx512-ifma RAYON_NUM_THREADS=6 taskset -c 6-11 python3 harness/run_submission.py 0 --dataset cifar10 --num_runs 3` |
+
+The hardware and what each timer covers are in [`submissions/cifar10/README.md`](../submissions/cifar10/README.md).

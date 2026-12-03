@@ -1,15 +1,16 @@
 //! Starts the server of the instance whose evaluation keys were generated last, `server_preprocess_model`.
 //!
-//! What the server sets up lives on the GPU and cannot pass through a file to the stage that computes, so the server
-//! is a process that outlives this stage. This stage starts it and returns once it listens: the server has then loaded
-//! the evaluation keys, compiled the bootstrap, moved the keys to the GPU, encoded the network, run it once, which
+//! What the server sets up, the prepared keys and the encoded network, lives in its memory or on the GPU and cannot
+//! pass through a file to the stage that computes, so the server is a process that outlives this stage. This stage
+//! starts it and returns once it listens: the server has then loaded the evaluation keys, compiled the bootstrap,
+//! prepared the keys on its backend and encoded the network. On the GPU it has also run the network once, which
 //! compiles the GPU kernels, and once more to record the whole circuit as one graph. The time of this stage is the
 //! time of that setup.
 //!
 //! The server holds the evaluation keys and the weights, in the clear, and no secret. At each connection of
-//! `server_encrypted_compute` it reads the encrypted images of its instance, replays the graph on each, writes the
-//! encrypted logits and `server_reported_steps.json`, then answers. An inference writes a ciphertext to the GPU,
-//! replays, and reads a ciphertext back.
+//! `server_encrypted_compute` it reads the encrypted images of its instance, evaluates the network on each, writes the
+//! encrypted logits and `server_reported_steps.json`, then answers. On the GPU an inference writes a ciphertext to
+//! the device, replays the graph and reads a ciphertext back.
 //!
 //! It stops when its socket file goes, which the harness removes with `io/<instance>` and key generation on new keys,
 //! when the process that started this stage has exited, or after [`IDLE`] without a connection.
@@ -33,10 +34,12 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use poulpy_cifar10::{Instance, create, host_module, image_ciphertext, open, read_count, write_count};
+use poulpy_cifar10::{BACKEND, Instance, create, host_module, image_ciphertext, open, read_count, write_count};
 use poulpy_hal::layouts::{Module, ReaderFrom, WriterTo};
-use poulpy_resnet20::{Host, Params, RecordedInference, Server, model::ResNet20};
-use serde_json::json;
+#[cfg(feature = "enable-cuda")]
+use poulpy_resnet20::RecordedInference;
+use poulpy_resnet20::{Host, Params, Server, model::ResNet20};
+use serde_json::{Map, Value};
 
 /// A server without a connection for this long stops.
 const IDLE: Duration = Duration::from_secs(600);
@@ -44,6 +47,12 @@ const IDLE: Duration = Duration::from_secs(600);
 const SETUP: Duration = Duration::from_secs(600);
 /// The argument of the server itself, before its instance and the process it watches.
 const SERVE: &str = "--serve";
+
+/// The network as the server evaluates it: recorded as one graph on the GPU, run as it is on a CPU.
+#[cfg(feature = "enable-cuda")]
+type Network<'a> = RecordedInference<'a>;
+#[cfg(not(feature = "enable-cuda"))]
+type Network<'a> = &'a Server;
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -91,7 +100,8 @@ fn start() -> Result<()> {
 struct Setup {
     key_loading: Duration,
     model_setup: Duration,
-    warm_up: Duration,
+    /// On the GPU only.
+    warm_up: Option<Duration>,
 }
 
 /// The server of `instance`, started by a stage whose parent is the process `watched`.
@@ -107,17 +117,22 @@ fn serve(instance: &Instance, watched: u32) -> Result<()> {
     let server = Server::new(&params, &ResNet20::load()?, keys)?;
     let model_setup = start.elapsed() - key_loading;
 
-    let mut recorded = server.record()?;
+    #[cfg(feature = "enable-cuda")]
+    let (mut network, warm_up) = (server.record()?, Some(start.elapsed() - key_loading - model_setup));
+    #[cfg(not(feature = "enable-cuda"))]
+    let (mut network, warm_up) = (&server, None);
     let setup = Setup {
         key_loading,
         model_setup,
-        warm_up: start.elapsed() - key_loading - model_setup,
+        warm_up,
     };
     println!(
-        "keys loaded in {:.3} s, model set up in {:.3} s, warm-up in {:.3} s",
+        "{BACKEND}: keys loaded in {:.3} s, model set up in {:.3} s{}",
         setup.key_loading.as_secs_f64(),
         setup.model_setup.as_secs_f64(),
-        setup.warm_up.as_secs_f64()
+        setup
+            .warm_up
+            .map_or_else(String::new, |time| format!(", warm-up in {:.3} s", time.as_secs_f64()))
     );
 
     let socket = instance.server_socket();
@@ -137,7 +152,7 @@ fn serve(instance: &Instance, watched: u32) -> Result<()> {
     for stream in listener.incoming() {
         let mut stream = stream?;
         watch.busy.store(true, Ordering::SeqCst);
-        let reply = match infer(instance, &params, &module, &mut recorded, &setup) {
+        let reply = match infer(instance, &params, &module, &mut network, &setup) {
             Ok(summary) => format!("ok {summary}"),
             Err(err) => format!("error {err:#}"),
         };
@@ -155,7 +170,7 @@ fn infer(
     instance: &Instance,
     params: &Params,
     module: &Module<Host>,
-    recorded: &mut RecordedInference<'_>,
+    network: &mut Network<'_>,
     setup: &Setup,
 ) -> Result<String> {
     let start = Instant::now();
@@ -169,7 +184,7 @@ fn infer(
     for i in 0..count {
         image.read_from(&mut reader).with_context(|| format!("reading image {i}"))?;
         let start = Instant::now();
-        let logits = recorded.infer(&image)?;
+        let logits = network.infer(&image)?;
         compute += start.elapsed();
         logits.write_to(&mut writer)?;
     }
@@ -178,14 +193,28 @@ fn infer(
 
     // To the microsecond.
     let seconds = |time: Duration| (time.as_secs_f64() * 1e6).round() / 1e6;
-    let steps = json!({
-        "Preprocessing, once: key loading (disk to host)": seconds(setup.key_loading),
-        "Preprocessing, once: model setup (bootstrap compilation, keys to the GPU, network encoding)": seconds(setup.model_setup),
-        "Preprocessing, once: warm-up (kernel compilation on a first inference, graph recording on a second)": seconds(setup.warm_up),
-        "Ciphertext I/O (disk)": seconds(total - compute),
-        "Encrypted computation": seconds(compute),
-        "Total": seconds(total),
+    let warm_up = setup.warm_up.map(|time| {
+        (
+            "Preprocessing, once: warm-up (kernel compilation on a first inference, graph recording on a second)",
+            time,
+        )
     });
+    let steps: Map<String, Value> = [
+        ("Preprocessing, once: key loading (disk to host)", setup.key_loading),
+        (
+            "Preprocessing, once: model setup (bootstrap compilation, key preparation, network encoding)",
+            setup.model_setup,
+        ),
+    ]
+    .into_iter()
+    .chain(warm_up)
+    .chain([
+        ("Ciphertext I/O (disk)", total - compute),
+        ("Encrypted computation", compute),
+        ("Total", total),
+    ])
+    .map(|(step, time)| (step.to_string(), seconds(time).into()))
+    .collect();
     fs::write(instance.server_steps(), serde_json::to_string_pretty(&steps)?)?;
     Ok(format!(
         "{count} inferences in {:.3} s, {:.1} ms each",

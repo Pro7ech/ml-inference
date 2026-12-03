@@ -9,9 +9,11 @@
 # Modified 2026 for the Poulpy submission: a cargo build of the stage binaries.
 
 # ------------------------------------------------------------
-# Usage: ./scripts/build_task.sh <TASK_DIR>
-# Builds the Rust crate in <TASK_DIR> and copies its stage
-# binaries to <TASK_DIR>/build, where the harness looks for them.
+# Usage: [POULPY_BACKEND=cuda|avx512-ifma|portable] ./scripts/build_task.sh <TASK_DIR>
+# Builds the Rust crate in <TASK_DIR> for one backend of the server and
+# copies its stage binaries to <TASK_DIR>/build, where the harness looks
+# for them. Without POULPY_BACKEND the backend follows the machine: cuda
+# with an NVIDIA GPU, else avx512-ifma on a CPU that has it, else portable.
 # ------------------------------------------------------------
 set -euo pipefail
 
@@ -25,22 +27,43 @@ if ! command -v cargo > /dev/null 2>&1; then
     exit 1
 fi
 
+BACKEND="${POULPY_BACKEND:-}"
+if [[ -z "$BACKEND" ]]; then
+    if command -v nvidia-smi > /dev/null 2>&1 && nvidia-smi > /dev/null 2>&1; then
+        BACKEND=cuda
+    elif grep -q avx512ifma /proc/cpuinfo 2> /dev/null; then
+        BACKEND=avx512-ifma
+    else
+        BACKEND=portable
+    fi
+fi
+case "$BACKEND" in
+    cuda)        FEATURES=(--features enable-cuda) ;;
+    avx512-ifma) FEATURES=(--features enable-ifma)
+                 export RUSTFLAGS="-C target-feature=+avx2,+fma,+avx512f,+avx512ifma,+avx512vl,+bmi2,+adx" ;;
+    portable)    FEATURES=() ;;
+    *) echo "[build_task] ERROR: POULPY_BACKEND=$BACKEND is not cuda, avx512-ifma or portable." >&2
+       exit 1 ;;
+esac
+
 # rustup reads the toolchain of rust-toolchain.toml from the working directory.
 cd "$TASK_DIR"
-echo "[build_task] Building the Poulpy submission..."
-cargo build --release --locked --bins
+# One target directory per backend: switching does not rebuild the other.
+TARGET="target/$BACKEND"
+echo "[build_task] Building the Poulpy submission, server backend: $BACKEND..."
+cargo build --release --locked --bins "${FEATURES[@]}" --target-dir "$TARGET"
 
 mkdir -p "$BUILD"
 for stage in "${STAGES[@]}"; do
     # The harness skips a stage whose binary is missing, without an error.
-    if [[ ! -x "target/release/$stage" ]]; then
-        echo "[build_task] ERROR: stage binary target/release/$stage was not built." >&2
+    if [[ ! -x "$TARGET/release/$stage" ]]; then
+        echo "[build_task] ERROR: stage binary $TARGET/release/$stage was not built." >&2
         exit 1
     fi
     # -f: a stage that is still running keeps its old file.
-    cp -f "target/release/$stage" "$BUILD/$stage"
+    cp -f "$TARGET/release/$stage" "$BUILD/$stage"
 done
-# Not a stage: prints the parameters and validates their security.
-cp -f target/release/parameters "$BUILD/parameters"
+# Not a stage: prints the backend and the parameters, and validates their security.
+cp -f "$TARGET/release/parameters" "$BUILD/parameters"
 
 echo "[build_task] Build complete."
