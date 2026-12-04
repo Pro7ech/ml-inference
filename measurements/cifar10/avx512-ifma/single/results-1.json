@@ -2,27 +2,27 @@
   "model_name": "resnet20",
   "dataset_name": "cifar10",
   "Timing": {
-    "Test dataset generation": "9.4895s",
-    "Key Generation": "1.768s",
-    "Encrypted model preprocessing": "4.8305s",
-    "Input generation": "1.8425s",
-    "Input preprocessing": "0.0012s",
-    "Input encryption": "0.0278s",
-    "Encrypted computation": "6.714s",
-    "Result decryption": "0.0291s",
+    "Test dataset generation": "9.3747s",
+    "Key Generation": "1.7763s",
+    "Encrypted model preprocessing": "4.6714s",
+    "Input generation": "1.8275s",
+    "Input preprocessing": "0.0011s",
+    "Input encryption": "0.0266s",
+    "Encrypted computation": "6.579s",
+    "Result decryption": "0.0328s",
     "Result postprocessing": "0.0009s",
-    "Total": "24.7033s"
+    "Total": "24.2904s"
   },
   "Bandwidth": {
     "Public and evaluation keys": "508.0M",
-    "Encrypted input": "1.0M",
+    "Encrypted input": "512.1K",
     "Encrypted results": "512.1K"
   },
   "Server Reported": {
-    "Preprocessing, once: key loading (disk to host)": "0.291589s",
-    "Preprocessing, once: model setup (bootstrap compilation, key preparation, network encoding)": "4.532577s",
-    "Ciphertext I/O (disk)": "0.000455s",
-    "Encrypted computation": "6.71154s",
-    "Total": "6.711996s"
+    "Preprocessing, once: key loading (disk to host)": "0.294727s",
+    "Preprocessing, once: model setup (bootstrap compilation, key preparation, network encoding)": "4.372765s",
+    "Ciphertext I/O (disk)": "0.000406s",
+    "Encrypted computation": "6.576378s",
+    "Total": "6.576784s"
   }
 }

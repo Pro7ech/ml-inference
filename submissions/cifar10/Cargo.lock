@@ -3109,7 +3109,7 @@ dependencies = [
 [[package]]
 name = "poulpy-ckks"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "anyhow",
  "astro-float-num",
@@ -3125,7 +3125,7 @@ dependencies = [
 [[package]]
 name = "poulpy-core"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3142,7 +3142,7 @@ dependencies = [
 [[package]]
 name = "poulpy-cpu-avx512"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "bytemuck",
  "libc",
@@ -3158,7 +3158,7 @@ dependencies = [
 [[package]]
 name = "poulpy-cpu-portable"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3167,14 +3167,13 @@ dependencies = [
  "poulpy-core",
  "poulpy-hal",
  "rand 0.10.4",
- "rand_core 0.10.1",
  "rand_distr",
 ]
 
 [[package]]
 name = "poulpy-cpu-rayon"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "bytemuck",
  "poulpy-cpu-portable",
@@ -3185,7 +3184,7 @@ dependencies = [
 [[package]]
 name = "poulpy-gpu-portable"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3201,7 +3200,7 @@ dependencies = [
 [[package]]
 name = "poulpy-hal"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3220,7 +3219,7 @@ dependencies = [
 [[package]]
 name = "poulpy-resnet20"
 version = "0.10.0"
-source = "git+https://github.com/poulpy-fhe/poulpy?rev=f22305175dc80143431f506cfdf00baa9ff566b6#f22305175dc80143431f506cfdf00baa9ff566b6"
+source = "git+https://github.com/poulpy-fhe/poulpy?rev=e3a26dc5b89e7d0db4ab283354af4ebfb238579e#e3a26dc5b89e7d0db4ab283354af4ebfb238579e"
 dependencies = [
  "anyhow",
  "poulpy-ckks",

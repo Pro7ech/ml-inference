@@ -25,14 +25,14 @@ Single inference, average of three runs of `python3 harness/run_submission.py 0 
 | Measurements | [`measurements/cifar10/cuda/single`](../../measurements/cifar10/cuda/single) | [`measurements/cifar10/avx512-ifma/single`](../../measurements/cifar10/avx512-ifma/single) |
 | Hardware | one NVIDIA RTX 5090 | six cores of an AMD Threadripper PRO 7965WX |
 | Result | PASS, three runs | PASS, three runs |
-| Encrypted computation, harness | 0.125 s | 6.70 s |
-| Encrypted computation, server | 0.118 s | 6.69 s |
-| Model preprocessing, once per key set | 9.13 s | 4.83 s |
-| Key generation | 3.65 s | 1.77 s |
+| Encrypted computation, harness | 0.123 s | 6.64 s |
+| Encrypted computation, server | 0.117 s | 6.63 s |
+| Model preprocessing, once per key set | 7.95 s | 4.67 s |
+| Key generation | 3.52 s | 1.78 s |
 | Input encryption | 0.04 s | 0.03 s |
-| Result decryption | 0.04 s | 0.03 s |
+| Result decryption | 0.05 s | 0.03 s |
 | Evaluation keys | 508.0 MiB | 508.0 MiB |
-| Encrypted input | 1.0 MiB | 1.0 MiB |
+| Encrypted input | 512.1 KiB | 512.1 KiB |
 | Encrypted result | 512.1 KiB | 512.1 KiB |
 
 | Accuracy | |
@@ -79,12 +79,12 @@ From `server_reported_steps.json`. The preprocessing timers are paid once, in `s
 
 | Timer | Covers | GPU | CPU |
 | --- | --- | --- | --- |
-| Preprocessing: key loading | the keys, from the disk | 0.29 s | 0.29 s |
-| Preprocessing: model setup | bootstrap compiled, keys prepared, weights encoded | 5.81 s | 4.53 s |
-| Preprocessing: warm-up | GPU only: two discarded inferences on zeros, one compiles the kernels, one records the circuit as a graph | 3.02 s | none |
+| Preprocessing: key loading | the keys, from the disk | 0.28 s | 0.29 s |
+| Preprocessing: model setup | bootstrap compiled, keys prepared, weights encoded | 4.83 s | 4.37 s |
+| Preprocessing: warm-up | GPU only: two discarded inferences on zeros, one compiles the kernels, one records the circuit as a graph | 2.83 s | none |
 | Ciphertext I/O | images read, logits written | under 1 ms | under 1 ms |
-| Encrypted computation | the inferences | 0.118 s | 6.69 s |
-| Total | I/O and computation | 0.118 s | 6.69 s |
+| Encrypted computation | the inferences | 0.117 s | 6.63 s |
+| Total | I/O and computation | 0.117 s | 6.63 s |
 
 The harness timer adds the start of the stage's process and the socket. A batch is evaluated one image after the other.
 
@@ -106,6 +106,8 @@ A layer:
 2. The bootstrap raises the modulus, CoeffsToSlots moves the result back to the slots, and the modular reduction leaves each sample on the unit circle.
 3. The ReLU is a polynomial on that circle.
 
+The first layer skips step 1: the client encrypts the image in the coefficients, and its convolution is three plaintext products, on the image and on two of its rotations.
+
 An inference is 19 such layers and the pooled linear head. On the GPU the circuit is recorded once as a graph and replayed for every image.
 
 ## Parameters
@@ -117,7 +119,7 @@ CKKS, from `poulpy-ckks`. A polynomial modulo `2^k` is held in limbs of base `2^
 | Ring | `Z[X] / (X^N + 1)`, `N = 2^15`, 16,384 real slots |
 | Scale | `2^28` |
 | Ciphertext modulus | `2^552` at its widest, after the raise of a bootstrap |
-| Encrypted image, encrypted logits | modulus `2^86`, modulus `2^34` |
+| Encrypted image, encrypted logits | modulus `2^49`, modulus `2^34` |
 | Evaluation keys | rotation keys, relinearization key, two encapsulation keys, moduli up to `2^850` |
 | Secret key | ternary, Hamming weight 1,024 |
 | Ephemeral secret of the bootstrap | ternary, Hamming weight 32 |

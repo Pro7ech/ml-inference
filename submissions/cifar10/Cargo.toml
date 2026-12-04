@@ -14,10 +14,10 @@ enable-cuda = ["poulpy-resnet20/enable-cuda"]
 enable-ifma = ["poulpy-resnet20/enable-ifma"]
 
 [dependencies]
-poulpy-resnet20 = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
-poulpy-ckks = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
-poulpy-hal = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
-poulpy-core = {git = "https://github.com/poulpy-fhe/poulpy", rev = "f22305175dc80143431f506cfdf00baa9ff566b6"}
+poulpy-resnet20 = {git = "https://github.com/poulpy-fhe/poulpy", rev = "e3a26dc5b89e7d0db4ab283354af4ebfb238579e"}
+poulpy-ckks = {git = "https://github.com/poulpy-fhe/poulpy", rev = "e3a26dc5b89e7d0db4ab283354af4ebfb238579e"}
+poulpy-hal = {git = "https://github.com/poulpy-fhe/poulpy", rev = "e3a26dc5b89e7d0db4ab283354af4ebfb238579e"}
+poulpy-core = {git = "https://github.com/poulpy-fhe/poulpy", rev = "e3a26dc5b89e7d0db4ab283354af4ebfb238579e"}
 anyhow = "1.0.104"
 rand = "0.10.3"
 serde_json = {version = "1.0.151", features = ["preserve_order"]}

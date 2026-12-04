@@ -32,7 +32,7 @@ fn main() -> Result<()> {
         "ciphertext modulus      2^{}, after the raise of a bootstrap",
         preset.bootstrap_k()
     );
-    println!("encrypted image         2^{}", params.in_k());
+    println!("encrypted image         2^{}", params.image_k());
     println!("encrypted logits        2^{}", params.logits_k());
     println!(
         "secret key              ternary, Hamming weight {}",

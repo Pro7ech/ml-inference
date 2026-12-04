@@ -247,7 +247,7 @@ pub fn normalize(line: &str) -> Result<Vec<f64>> {
 
 /// The ciphertext a stream of encrypted images is read into. A stream does not carry `k`: the receiver has it.
 pub fn image_ciphertext(module: &Module<Host>, params: &Params) -> CKKSCiphertextOwned<Host> {
-    module.ckks_ciphertext_alloc(params.preset().base2k().into(), params.in_k().into())
+    module.ckks_ciphertext_alloc(params.preset().base2k().into(), params.image_k().into())
 }
 
 /// The ciphertext a stream of encrypted logits is read into.
