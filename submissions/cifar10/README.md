@@ -14,7 +14,7 @@ Poulpy writes a scheme once, against a hardware abstraction layer, and a backend
 | CPU | `avx512-ifma` | `enable-ifma` | `NTT3x42IfmaRayon` | three 42-bit NTT primes | AVX-512 IFMA, Rayon |
 | not measured | `portable` | none | `NTT4x30Portable` | four 30-bit NTT primes | any CPU, one thread |
 
-`scripts/build_task.sh` builds for `POULPY_BACKEND`, or for what the machine has: a GPU, else AVX-512 IFMA, else portable. On one key set and one encrypted image, the IFMA and the portable servers return the same file, and Poulpy tests the CUDA backend bit for bit against the portable one. The client is the same code on every build.
+`scripts/build_task.sh` builds for `POULPY_BACKEND`, or for what the machine has: a GPU, else AVX-512 IFMA, else portable, and in every case for the CPU of the machine (`-C target-cpu=native`). On one key set and one encrypted image, the IFMA and the portable servers return the same file, and Poulpy tests the CUDA backend bit for bit against the portable one. The client is the same code on every build.
 
 ## Results
 
@@ -25,12 +25,12 @@ Single inference, average of three runs of `python3 harness/run_submission.py 0 
 | Measurements | [`measurements/cifar10/cuda/single`](../../measurements/cifar10/cuda/single) | [`measurements/cifar10/avx512-ifma/single`](../../measurements/cifar10/avx512-ifma/single) |
 | Hardware | one NVIDIA RTX 5090 | six cores of an AMD Threadripper PRO 7965WX |
 | Result | PASS, three runs | PASS, three runs |
-| Encrypted computation, harness | 0.123 s | 6.64 s |
-| Encrypted computation, server | 0.117 s | 6.63 s |
-| Model preprocessing, once per key set | 7.95 s | 4.67 s |
-| Key generation | 3.52 s | 1.78 s |
-| Input encryption | 0.04 s | 0.03 s |
-| Result decryption | 0.05 s | 0.03 s |
+| Encrypted computation, harness | 0.123 s | 6.65 s |
+| Encrypted computation, server | 0.117 s | 6.64 s |
+| Model preprocessing, once per key set | 6.96 s | 4.74 s |
+| Key generation | 1.75 s | 1.77 s |
+| Input encryption | 0.03 s | 0.03 s |
+| Result decryption | 0.04 s | 0.03 s |
 | Evaluation keys | 508.0 MiB | 508.0 MiB |
 | Encrypted input | 512.1 KiB | 512.1 KiB |
 | Encrypted result | 512.1 KiB | 512.1 KiB |
@@ -79,12 +79,12 @@ From `server_reported_steps.json`. The preprocessing timers are paid once, in `s
 
 | Timer | Covers | GPU | CPU |
 | --- | --- | --- | --- |
-| Preprocessing: key loading | the keys, from the disk | 0.28 s | 0.29 s |
-| Preprocessing: model setup | bootstrap compiled, keys prepared, weights encoded | 4.83 s | 4.37 s |
-| Preprocessing: warm-up | GPU only: two discarded inferences on zeros, one compiles the kernels, one records the circuit as a graph | 2.83 s | none |
+| Preprocessing: key loading | the keys, from the disk | 0.29 s | 0.30 s |
+| Preprocessing: model setup | bootstrap compiled, keys prepared, weights encoded | 4.80 s | 4.44 s |
+| Preprocessing: warm-up | GPU only, on zeros: a first inference compiles the kernels and builds the device tables, most of the time, then the circuit is captured as a graph, about 0.3 s | 1.85 s | none |
 | Ciphertext I/O | images read, logits written | under 1 ms | under 1 ms |
-| Encrypted computation | the inferences | 0.117 s | 6.63 s |
-| Total | I/O and computation | 0.117 s | 6.63 s |
+| Encrypted computation | the inferences | 0.117 s | 6.64 s |
+| Total | I/O and computation | 0.117 s | 6.64 s |
 
 The harness timer adds the start of the stage's process and the socket. A batch is evaluated one image after the other.
 
@@ -108,7 +108,7 @@ A layer:
 
 The first layer skips step 1: the client encrypts the image in the coefficients, and its convolution is three plaintext products, on the image and on two of its rotations.
 
-An inference is 19 such layers and the pooled linear head. On the GPU the circuit is recorded once as a graph and replayed for every image.
+An inference is 19 such layers and the pooled linear head. On the GPU the circuit is captured once as a graph of 23,845 kernel launches and replayed for every image: 0.117 s, against 0.12 to 0.15 s when the host issues the launches one by one.
 
 ## Parameters
 
@@ -157,7 +157,7 @@ The harness cannot run them for `--dataset cifar10` yet ([issue 27](https://gith
 
 | Path | Change from the upstream repository |
 | --- | --- |
-| `scripts/build_task.sh` | builds this crate with cargo, for the backend `POULPY_BACKEND` names |
+| `scripts/build_task.sh` | builds this crate with cargo, for the backend `POULPY_BACKEND` names and the CPU of the machine |
 | `scripts/get_openfhe.sh` | fetches nothing: the submission does not use OpenFHE |
 | `submissions/mnist`, reference measurements | removed: the scripts above no longer build them |
 | `measurements/cifar10/<backend>/single` | the three runs of each entry, moved from `measurements/single`, where the harness writes |

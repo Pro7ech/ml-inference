@@ -37,14 +37,17 @@ if [[ -z "$BACKEND" ]]; then
         BACKEND=portable
     fi
 fi
+# Every backend is built for the CPU of this machine: the client stages run on it in every entry.
+RUSTFLAGS="-C target-cpu=native"
 case "$BACKEND" in
     cuda)        FEATURES=(--features enable-cuda) ;;
     avx512-ifma) FEATURES=(--features enable-ifma)
-                 export RUSTFLAGS="-C target-feature=+avx2,+fma,+avx512f,+avx512ifma,+avx512vl,+bmi2,+adx" ;;
+                 RUSTFLAGS+=" -C target-feature=+avx2,+fma,+avx512f,+avx512ifma,+avx512vl,+bmi2,+adx" ;;
     portable)    FEATURES=() ;;
     *) echo "[build_task] ERROR: POULPY_BACKEND=$BACKEND is not cuda, avx512-ifma or portable." >&2
        exit 1 ;;
 esac
+export RUSTFLAGS
 
 # rustup reads the toolchain of rust-toolchain.toml from the working directory.
 cd "$TASK_DIR"
